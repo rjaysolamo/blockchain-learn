@@ -1,0 +1,17 @@
+Welcome to Blockchain Learn.
+
+In this lesson, we'll explore how blockchain works.
+
+It begins with transactions: records of value or information being exchanged.
+
+Transactions are grouped into blocks. Each block has its own cryptographic hash — a digital fingerprint created from its data.
+
+Blocks are linked because each one stores the previous block's hash.
+
+If someone changes old data, its hash changes too. The link no longer matches, making tampering detectable.
+
+Finally, network participants use shared rules to validate blocks and agree on the ledger.
+
+Remember: transactions form blocks, hashes connect them, and consensus helps the network agree.
+
+This is the foundation of blockchain.
