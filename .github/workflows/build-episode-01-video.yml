@@ -1,0 +1,75 @@
+name: Build Episode 01 Video
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - "manim/**"
+      - ".github/workflows/build-episode-01-video.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: episode-01-video
+  cancel-in-progress: false
+
+jobs:
+  render:
+    name: Render and package narrated video
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+          cache: pip
+          cache-dependency-path: |
+            manim/audio/requirements-tts.txt
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg build-essential python3-dev libcairo2-dev libpango1.0-dev pkg-config
+
+      - name: Install ManimGL and Kokoro
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install "numpy>=1.24,<2"
+          python -m pip install manimgl
+          python -m pip install -r manim/audio/requirements-tts.txt
+
+      - name: Generate female English narration
+        run: python manim/audio/generate_narration.py --voice af_sky --speed 0.94
+
+      - name: Render ManimGL animation
+        run: manimgl manim/episode_01_blockchain.py BlockchainIntro -w
+
+      - name: Locate rendered video
+        id: render
+        shell: bash
+        run: |
+          video="$(find media -type f -name 'BlockchainIntro.mp4' -print -quit)"
+          if [[ -z "$video" ]]; then
+            echo "ManimGL did not produce BlockchainIntro.mp4" >&2
+            find media -maxdepth 6 -type f -print || true
+            exit 1
+          fi
+          echo "video=$video" >> "$GITHUB_OUTPUT"
+
+      - name: Add narration to video
+        run: bash manim/audio/mux_narration.sh "${{ steps.render.outputs.video }}" manim/audio/blockchain-learn-episode-01.mp4
+
+      - name: Upload downloadable MP4
+        uses: actions/upload-artifact@v4
+        with:
+          name: blockchain-learn-episode-01
+          path: manim/audio/blockchain-learn-episode-01.mp4
+          if-no-files-found: error
+          retention-days: 14
