@@ -1,38 +1,59 @@
 # Episode 01 Voiceover
 
-This folder contains the approved English narration for **How Blockchain Works**.
+This folder contains the approved English narration and local voice-generation workflow for **How Blockchain Works**.
 
-## Voice direction
+## Voice
 
-Use a natural, conversational female English narrator. The intended reference is the **Sky** voice selected by the project owner in Speechma. Keep the delivery warm, clear, confident, and educational, with short natural pauses between sections. Avoid exaggerated announcer delivery.
+The default narrator is Kokoro's `af_sky`: a female American-English preset. It is a built-in synthetic voice, not a clone of Speechma's Sky voice.
 
-The narration text is in [episode_01_narration.txt](./episode_01_narration.txt).
+- Model: [Kokoro-82M](https://huggingface.co/hexgrad/Kokoro-82M)
+- Inference code: [Kokoro GitHub](https://github.com/hexgrad/kokoro)
+- Browser demo: [Kokoro TTS demo](https://huggingface.co/spaces/hexgrad/Kokoro-TTS)
+- Model weights are published under Apache-2.0; review the current model card and dependency licenses before redistribution.
 
-## Generate the narration
+## Generate narration locally
 
-1. Open Speechma and select the Sky voice.
-2. Set the language/accent to English (US), if available.
-3. Paste the narration text and generate the speech.
-4. Listen through once and check technical terms such as *cryptographic*, *hash*, and *consensus*.
-5. Export the result as `episode_01_narration.mp3` and place it in this folder.
+Requirements: Python 3.10+ and the packages listed in [requirements-tts.txt](./requirements-tts.txt).
 
-The generated MP3 is intentionally not included in this commit: it must be generated and supplied by the project owner. No substitute robotic voice is bundled.
-
-## Combine narration with the rendered animation
-
-After rendering the ManimGL scene, run FFmpeg with the actual paths to the video and narration:
+From the repository root:
 
 ```bash
-ffmpeg -i path/to/BlockchainIntro.mp4 \
-  -i manim/audio/episode_01_narration.mp3 \
-  -filter_complex "[1:a]apad[a]" \
-  -map 0:v:0 -map "[a]" \
-  -c:v copy -c:a aac -b:a 192k -shortest \
-  manim/audio/episode_01_narrated.mp4
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install --upgrade pip
+python -m pip install -r manim/audio/requirements-tts.txt
+python manim/audio/generate_narration.py
 ```
 
-This keeps the animation video stream unchanged, encodes the narration as AAC, and pads the audio with silence if the narration ends before the video. Review the finished video for timing before publishing.
+The first run downloads the model and voice assets. It writes `episode_01_narration.wav` beside this README. The output is 24 kHz mono PCM audio.
 
-## Audio asset policy
+Optional settings:
 
-Do not commit generated audio unless its license and redistribution terms are confirmed. Keep local generated files out of Git unless the project owner explicitly approves publishing them.
+```bash
+python manim/audio/generate_narration.py --voice af_sky --speed 0.94
+python manim/audio/generate_narration.py --voice af_heart --output /tmp/narration.wav
+```
+
+Available voice names can change with model releases; see the [official voice catalog](https://huggingface.co/hexgrad/Kokoro-82M/blob/main/VOICES.md).
+
+## Render and combine the video
+
+Render the ManimGL scene from the repository root:
+
+```bash
+manimgl manim/episode_01_blockchain.py BlockchainIntro -w
+```
+
+Then pass the actual rendered MP4 path to the mux script:
+
+```bash
+bash manim/audio/mux_narration.sh path/to/BlockchainIntro.mp4
+```
+
+The default output is `manim/audio/episode_01_narrated.mp4`. You can choose another output path as the second argument.
+
+Review the result for narration timing and pronunciation before publishing. The script pads the audio if it ends before the animation; it does not retime the animation to match the narration.
+
+## Generated files
+
+Generated WAV and MP4 files are local build artifacts and should not be committed by default. See `.gitignore`.
